@@ -31,7 +31,7 @@ const table = [
   ['ornekbanka.github.io', 'sari', 6],
   ['abd.com', 'temiz'], // kısa ada 7. kural uygulanmaz
   ['', 'temiz'],
-  // Gemini 1. turda bulunan açıklar
+  // İncelemede bulunan açıklar
   ['ornekticaret.com.tr', 'sari', 5], // resmi ornekticaret.com "gömülü" sayılmamalı
   ['ornek-banka-sube.com', 'sari', 6], // ad tireyle bölünmüş
   ['cepo-pay-odeme.com', 'sari', 6],
@@ -44,7 +44,7 @@ const table = [
   ['c3p0p4y.com', 'kirmizi', 2],
   ['ornekt1caret-sube.com', 'sari', 6], // 1 hem l hem i yerine geçer
   ['xn--9999999999.xn--80aj1ahbct.giris.xyz', 'sari', 6], // bozuk parça diğerlerini gizlememeli
-  // Gemini'nin önerdiği, bilerek temiz bırakılanlar (kısa ad ya da iki harf fark)
+  // Bilerek temiz bırakılanlar (kısa ad ya da iki harf fark)
   ['abcgiris.com', 'temiz'],
   ['acb.com.tr', 'temiz'],
   ['ornekbnk.com', 'temiz'],

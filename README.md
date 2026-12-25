@@ -67,3 +67,7 @@ scripts/node.sh scripts/e2e.mjs docs/ekran          # gerçek Chrome'da uçtan u
 ```
 
 `scripts/node.sh`, Node kurulu değilse VS Code'un içindeki Node'u kullanır. Uydurma test kurumları (Örnek Banka vb.) yalnızca paketlenmemiş yüklemede etkindir.
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Mert Can Yıldırım. Gömülü `punycode` ve `tldts` de MIT lisanslıdır; lisansları `extension/lib/` içindedir. Benzer harf tablosu Unicode'un `confusables.txt` dosyasından türetilmiştir ([kullanım koşulları](https://www.unicode.org/terms_of_use.html)).
