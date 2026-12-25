@@ -26,7 +26,7 @@ Bilgisayarınızda Google Chrome olmalı. Eklenti Chrome Web Mağazası'nda olma
 3. Chrome'da adres çubuğuna `chrome://extensions` yazıp Enter'a basın.
 4. Sağ üstteki **Geliştirici modu** düğmesini açın.
 5. Sol üstte beliren **Paketlenmemiş öğe yükle** düğmesine basın.
-6. Ayıkladığınız klasörün içindeki **extension** klasörünü seçin.
+6. Ayıkladığınız klasörün içindeki **extension** klasörünü seçin. Windows "Tümünü ayıkla" deyince iç içe iki `sahte-site-uyarici-main` klasörü oluşturabilir; o zaman **extension** klasörü içtekinin içindedir.
 
 Listede "Sahte Site Uyarıcı" görünüyorsa kurulum tamamdır.
 

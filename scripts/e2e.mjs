@@ -11,14 +11,26 @@ import assert from 'node:assert/strict';
 const root = path.resolve(import.meta.dirname, '..');
 const shots = process.argv[2];
 const chromePath = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Koşul doğru olana kadar yoklar ve değerini döndürür. Süre sınırı yalnızca takılıp kalmamak içindir. */
+async function waitFor(condition, what, limit = 30000) {
+  const end = Date.now() + limit;
+  for (;;) {
+    const value = await condition();
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`${typeof what === 'function' ? await what() : what} beklendi, olmadı`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
 
 const hits = [];
+let releasePage; // /bekle isteğinin yanıtı: ön yükleme tamamlanınca sayfaya "şimdi geç" der
 const server = http.createServer((req, res) => {
   hits.push(req.headers.host + req.url);
   if (req.url.startsWith('/kisalt')) return res.writeHead(302, { location: req.url.split('?')[1] }).end();
+  if (req.url === '/bekle') return (releasePage = () => res.end());
   res.writeHead(200, { 'content-type': 'text/html' }).end(req.url === '/onyukle'
-    ? '<script type="speculationrules">{"prerender":[{"urls":["/ikinci"],"eagerness":"immediate"}]}</script><script>setTimeout(() => (location.href = "/ikinci"), 2000)</script>'
+    ? '<script type="speculationrules">{"prerender":[{"urls":["/ikinci"],"eagerness":"immediate"}]}</script><script>fetch("/bekle").then(() => (location.href = "/ikinci"))</script>'
     : '<title>site</title>site');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -47,7 +59,7 @@ chrome.stdio[4].on('data', (d) => {
 });
 const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
   const id = ++seq;
-  const timer = setTimeout(() => reject(new Error(`${method}: zaman aşımı`)), 10000);
+  const timer = setTimeout(() => reject(new Error(`${method}: zaman aşımı`)), 30000);
   waiting.set(id, (m) => (clearTimeout(timer), m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)));
   chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
 });
@@ -66,7 +78,6 @@ async function step(name, fn) {
 try {
   const { id: extId } = await send('Extensions.loadUnpacked', { path: path.join(root, 'extension') });
   const base = `chrome-extension://${extId}/`;
-  await sleep(800);
 
   async function attach(targetId) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -78,6 +89,36 @@ try {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value;
   };
+
+  // Service worker dinleyicilerini kaydetmeden gezinme başlatılmaz
+  const workerInfo = await waitFor(
+    async () => (await send('Target.getTargets')).targetInfos.find((x) => x.type === 'service_worker' && x.url.startsWith(base)),
+    'service worker',
+  );
+  const worker = await attach(workerInfo.targetId);
+  await waitFor(
+    () => evaluate(worker, '!!globalThis.chrome?.webNavigation?.onBeforeNavigate.hasListeners() && chrome.webNavigation.onCommitted.hasListeners()'),
+    'service worker dinleyicileri',
+  );
+  // Eklentininkinden sonra kaydedildiği için olayları ondan sonra görür
+  await evaluate(worker, `globalThis.log = []; for (const n of ['onBeforeNavigate', 'onCommitted'])
+    chrome.webNavigation[n].addListener((d) => log.push([n, d.frameId, d.documentLifecycle, d.url])); 0`);
+
+  /**
+   * "Uyarı çıkmadı" diyebilmek için: olay eklentiye ulaşmış ve kararı verilmiş olmalı. Eklentinin yaptığı
+   * çağrılar burada sırayla yinelenir; yönlendirme olsaydı sekmenin adresinde veya bekleyen adresinde görünürdü.
+   */
+  async function assertNotWarned(url) {
+    await waitFor(() => evaluate(worker, `log.some((x) => x[0] === 'onCommitted' && x[1] === 0 && x[3] === ${JSON.stringify(url)})`), `${url} için onCommitted`);
+    const redirected = await evaluate(worker, `(async () => {
+      await chrome.management.getSelf();
+      await Promise.all([chrome.storage.session.get(), chrome.storage.local.get()]);
+      const tabs = await chrome.tabs.query({});
+      return tabs.some((t) => [t.url, t.pendingUrl].some((u) => u?.startsWith(${JSON.stringify(base + 'warning.html')})));
+    })()`);
+    assert.equal(redirected, false, `${url} uyarı aldı`);
+  }
+
   async function tab() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const s = await attach(targetId);
@@ -93,21 +134,21 @@ try {
         fs.writeFileSync(path.join(shots, file), Buffer.from(data, 'base64'));
       },
       theme: (value) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] }, s),
-      until: async (test, what) => {
-        for (let i = 0; i < 50; i++) {
-          if (test(await url())) return sleep(250);
-          await sleep(100);
-        }
-        throw new Error(`${what} beklendi, adres: ${await url()}`);
-      },
+      until: (test, what, ready = 'document.readyState === "complete"') =>
+        waitFor(
+          // Sayfa tam o sırada değişirse değerlendirme hata verir; yeniden denenir
+          async () => test(await url()) && (await evaluate(s, ready).catch(() => false)),
+          async () => `${what} (şu anki adres: ${await url()})`,
+        ),
     };
   }
   const isWarning = (u) => u.startsWith(base + 'warning.html');
+  const shown = 'document.body.className !== ""'; // warning.js uyarıyı ekrana yazdı
 
   await step('var olmayan sarı adres uyarı açar', async () => {
     const t = await tab();
     await t.go('https://ornekbanka-sube.com/giris');
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı', shown);
     assert.equal(await t.js('document.querySelector("#host").textContent'), 'ornekbanka-sube.com');
     assert.equal(await t.js('document.querySelector("#host mark").textContent'), 'ornekbanka');
     assert.equal(await t.js('document.body.className'), 'sari');
@@ -122,7 +163,7 @@ try {
   await step('Kiril harfli adres kırmızı, "gerçek siteye git" resmi adrese gider', async () => {
     const t = await tab();
     await t.go('http://xn--ornekbnk-66gc.com/');
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı', shown);
     assert.equal(await t.js('document.body.className'), 'kirmizi');
     assert.equal(await t.js('document.querySelector("#ascii code").textContent'), 'xn--ornekbnk-66gc.com');
     assert.match(await t.js('document.querySelector("#reason").textContent'), /2 harf Kiril/);
@@ -138,7 +179,7 @@ try {
   await step('kısaltılmış bağlantı sunucuda yönlenince de uyarı çıkar', async () => {
     const t = await tab();
     await t.go(`http://kisa.example:${port}/kisalt?http://ornekbanka.net:${port}/tuzak`);
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı', shown);
     assert.match(await t.js('new URLSearchParams(location.search).get("adres")'), /ornekbanka\.net.*tuzak/);
     await t.close();
   });
@@ -147,11 +188,12 @@ try {
     const t = await tab();
     const site = `http://ornekbanka.net:${port}/`;
     await t.go(site);
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı', shown);
     await t.js('document.querySelector("#proceed").click()');
     await t.until((u) => u === site, 'site');
     await t.go(site + 'iki');
     await t.until((u) => u === site + 'iki', 'site');
+    await assertNotWarned(site + 'iki');
     assert.equal(await t.url(), site + 'iki');
     await t.close();
   });
@@ -160,11 +202,11 @@ try {
     const t = await tab();
     const site = `http://abc-giris.com:${port}/`;
     await t.go(site);
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı', shown);
     await t.js('document.querySelector("#always").click(); document.querySelector("#proceed").click()');
     await t.until((u) => u === site, 'site');
     await t.go(`http://alt.abc-giris.com:${port}/`);
-    await t.until(isWarning, 'alt alan adında uyarı');
+    await t.until(isWarning, 'alt alan adında uyarı', shown);
     assert.deepEqual(await t.js('chrome.storage.local.get()'), { 'bir-daha-sorma:abc-giris.com': true });
     assert.deepEqual(await t.js('chrome.storage.session.get()'), { 'yine-de-ac:ornekbanka.net': true });
     await t.close();
@@ -174,7 +216,7 @@ try {
     const t = await tab();
     for (const h of ['abcdergisi.com', 'sube.ornekbanka.com.tr', 'xn--rnekba-vxa84arf9r.com', 'localhost']) {
       await t.go(`http://${h}:${port}/temiz`);
-      await sleep(400);
+      await assertNotWarned(`http://${h}:${port}/temiz`);
       assert.equal(await t.url(), `http://${h}:${port}/temiz`);
     }
     await t.close();
@@ -183,37 +225,38 @@ try {
   await step('uyarı sayfası düşman adresi çalıştırmaz, web sitesi uyarı sayfasını açamaz', async () => {
     const t = await tab();
     await t.go(base + 'warning.html?adres=' + encodeURIComponent('javascript:alert(1)'));
-    await t.until(isWarning, 'uyarı');
+    await t.until(isWarning, 'uyarı sayfası');
     assert.equal(await t.js('document.querySelector("#details").hidden && document.querySelector("#proceed-box").hidden'), true);
     await t.go(`http://abcdergisi.com:${port}/`);
-    await sleep(400);
+    await t.until((u) => u === `http://abcdergisi.com:${port}/`, 'site');
     await t.js(`location.href = ${JSON.stringify(base + 'warning.html?adres=https://x.com')}`);
-    await sleep(600);
-    assert.ok(!isWarning(await t.url()));
+    // Chrome izinsiz eklenti sayfasını bu adrese çevirir
+    await t.until((u) => u === 'chrome-extension://invalid/', 'engellenen gezinme');
     await t.close();
   });
 
   await step('ön yüklenen sayfa görünür olunca onCommitted yeniden gelir', async () => {
-    const worker = (await send('Target.getTargets')).targetInfos.find((x) => x.type === 'service_worker' && x.url.startsWith(base));
-    const s = await attach(worker.targetId);
-    await evaluate(s, `globalThis.log = []; for (const n of ['onBeforeNavigate', 'onCommitted'])
-      chrome.webNavigation[n].addListener((d) => log.push([n, d.frameId, d.documentLifecycle, d.url])); 0`);
     // Sekmeye DevTools ile bağlanılmaz: bağlanınca Chrome ön yüklemeyi kapatır
     const { targetId } = await send('Target.createTarget', { url: `http://localhost:${port}/onyukle` });
-    await sleep(3000);
-    const log = (await evaluate(s, 'log')).filter((x) => x[3].endsWith('/ikinci'));
-    console.log('   ', JSON.stringify(log.map((x) => x.slice(0, 3))));
-    assert.ok(log.some((x) => x[2] === 'prerender'), 'ön yükleme hiç olmadı, adım bir şey sınamıyor');
-    assert.ok(log.some((x) => x[1] === 0 && x[2] !== 'prerender'));
+    const seen = (lifecycle) => async () =>
+      (await evaluate(worker, 'log')).some(
+        ([event, frameId, state, url]) =>
+          event === 'onCommitted' && url.endsWith('/ikinci') && state === lifecycle && (frameId === 0) === (lifecycle === 'active'),
+      );
+    await waitFor(seen('prerender'), 'ön yükleme');
+    await waitFor(() => releasePage, 'sayfanın hazır olması');
+    releasePage();
+    await waitFor(seen('active'), 'ön yüklenen sayfanın görünür olması');
     await send('Target.closeTarget', { targetId });
   });
 
   await step('konsolda hata yok', async () => assert.deepEqual(problems, []));
   console.log('Sunucuya ulaşan taklit site istekleri:', hits.filter((h) => /^ornekbanka\.net/.test(h)));
 } finally {
-  await send('Browser.close').catch(() => {});
+  const closed = new Promise((r) => chrome.once('exit', r));
+  await send('Browser.close').catch(() => chrome.kill());
+  await closed;
   server.close();
-  await sleep(1000);
   fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }
 console.log(failed ? `${failed} adım başarısız` : 'Hepsi geçti');
