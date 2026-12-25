@@ -2,9 +2,17 @@
 import punycode from './lib/punycode.js';
 import { parse } from './lib/tldts.js';
 import { CONFUSABLES } from './confusables.js';
+import { LEGITIMATE } from './legitimate.js';
 
 const SHORT_NAME = 5; // bu uzunluk ve altındaki adlar yalnızca tam parça olarak eşleşir
 const ASCII_LOOKALIKES = { 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's' };
+
+// Genel kelimeyle ("garanti") birlikte geçerse şüphe uyandıran kelimeler; "mobilya" ve "girişim" hariç
+const BAIT = [
+  'giris(?!im)', 'sube', 'internet', 'mobil(?!ya)', 'online', 'sifre', 'kredi', 'basvuru', 'kampanya',
+  'dogrula', 'guvenlik', 'hesap', 'odeme', 'musteri',
+];
+const BAIT_PATTERN = new RegExp(BAIT.join('|').replaceAll('rn', 'm')); // skeleton() ile aynı sadeleştirme
 
 /** Harfleri göze benzedikleri ASCII karşılığına indirir: "örnekbаnkа" → "ornekbanka" */
 export function fold(text) {
@@ -32,6 +40,8 @@ function decode(host) {
     })
     .join('.');
 }
+
+const isUnder = (host, domains) => domains.some((d) => host === d || host.endsWith(`.${d}`));
 
 const firstLabel = (host) => host.split('.')[0];
 
@@ -80,6 +90,25 @@ function containedMarks(host, needle) {
   return at < 0 ? [] : range(letters[at][1], letters[at + wanted.length - 1][1] + 1);
 }
 
+/**
+ * Uzun bir ad, parçaların birleşiminde geçiyor mu? Eşleşme bir parçanın başında başlamalı veya sonunda
+ * bitmeli: "sahibinden-param" içindeki "enpara" iki ucu da kelime ortasında kaldığı için sayılmaz.
+ */
+function touchesEdge(pieces, name) {
+  const starts = new Set();
+  const ends = new Set();
+  let text = '';
+  for (const piece of pieces) {
+    starts.add(text.length);
+    text += piece;
+    ends.add(text.length);
+  }
+  for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+    if (starts.has(at) || ends.has(at + name.length)) return true;
+  }
+  return false;
+}
+
 /** Resmi adres, nokta veya tireyle sınırlanmış olarak host içinde geçiyor mu? */
 function embeds(body, domain) {
   const parts = `.${body.replaceAll('-', '.')}.`;
@@ -100,7 +129,8 @@ const notOfficial = (brand) => `“${brand.name}” adresine benziyor ama listem
 
 /**
  * @param {string} hostname URL'deki alan adı (Punycode veya Unicode)
- * @param {{name: string, url: string, domains: string[], names?: string[]}[]} brands
+ * @param {{name: string, url: string, domains: string[], names?: string[],
+ *   generic?: string[], notInside?: string[], notTypo?: string[]}[]} brands alanların anlamı brands.js'te
  * @returns {{level: 'temiz'|'sari'|'kirmizi', host: string, rule?: number, brand?: object,
  *   reason?: string, marks: number[]}} marks: host içindeki şüpheli karakterlerin sıraları
  */
@@ -114,7 +144,7 @@ export function detect(hostname, brands) {
   if (isIp || !domain) return clean();
 
   // 1. Resmi listede
-  const official = brands.find((b) => b.domains.some((d) => host === d || host.endsWith(`.${d}`)));
+  const official = brands.find((b) => isUnder(host, b.domains));
   if (official) return clean(1, official);
 
   const name = decode(domain.slice(0, -publicSuffix.length - 1));
@@ -125,10 +155,11 @@ export function detect(hostname, brands) {
   const body = decode(ascii.slice(0, -publicSuffix.length - 1));
   const bodySkeletons = readings(body).map(skeleton);
   const all = brands.flatMap((brand) => brandNames(brand).map((n) => ({ brand, n, s: skeleton(n) })));
+  const generics = brands.flatMap((brand) => (brand.generic ?? []).map((n) => ({ brand, n, s: skeleton(n) })));
 
   // 2. Göze aynı, yazımı farklı
-  if (!all.some(({ n }) => n === name)) {
-    const hit = all.find(({ s }) => nameSkeletons.includes(s));
+  if (![...all, ...generics].some(({ n }) => n === name)) {
+    const hit = [...all, ...generics].find(({ s }) => nameSkeletons.includes(s));
     if (hit) {
       const note = alphabetNote(name) || 'Bu adresteki bazı harfler benzerleriyle değiştirilmiş';
       return result('kirmizi', 2, hit.brand, `${note}; ${notOfficial(hit.brand)}.`, shift(diffMarks(name, hit.n)));
@@ -151,6 +182,10 @@ export function detect(hostname, brands) {
     return result('kirmizi', 4, undefined, reason, [...host].flatMap((c, i) => (isForeign(c) ? [i] : [])));
   }
 
+  // Buradan sonrası sarı kurallar: meşru olduğu bilinen adreslerde ve gov.tr altında çalışmaz.
+  // "gov.tr kamu kurum ve kuruluşlarına tahsis edilir": https://www.trabis.gov.tr/content/Belgeli (2026-12-25)
+  if (publicSuffix === 'gov.tr' || LEGITIMATE.some((l) => isUnder(host, l.domains))) return clean();
+
   // 5. Ad aynı, uzantı farklı
   const sameName = all.find(({ n }) => n === name);
   if (sameName) {
@@ -160,11 +195,18 @@ export function detect(hostname, brands) {
 
   // 6. Ad, alan adının içinde geçiyor; uzun adlarda tire ve noktayla bölünmüş olsa da
   const pieces = body.split(/[.-]/);
-  const whole = pieces.flatMap(readings).map(skeleton);
-  const joined = readings(pieces.join('')).map(skeleton);
-  const inside = all.find(({ n, s }) =>
-    n.length > SHORT_NAME ? joined.some((j) => j.includes(s.replaceAll('-', ''))) : whole.includes(s),
-  );
+  const variants = readings(body).map((b) => b.split(/[.-]/).map(skeleton));
+  const contains = ({ brand, n, s }) =>
+    variants.some((parts) => {
+      if (n.length <= SHORT_NAME) return parts.includes(s);
+      const cleaned = (brand.notInside ?? []).reduce((ps, word) => ps.map((p) => p.replaceAll(word, '#')), parts);
+      return touchesEdge(cleaned, s.replaceAll('-', ''));
+    });
+  // Genel kelime tek başına yetmez, adreste tuzak kelime de olmalı
+  const startsWithGeneric = ({ s }) =>
+    variants.some((parts) => parts.some((p) => p.startsWith(s)) && BAIT_PATTERN.test(parts.join('')));
+  const longest = (hits) => hits.sort((a, b) => b.n.length - a.n.length)[0];
+  const inside = longest(all.filter(contains)) ?? longest(generics.filter(startsWithGeneric));
   if (inside) {
     const reason = `Adresin içinde “${inside.brand.name}” adı geçiyor ama bu, listemizdeki resmi adresi değil.`;
     return result('sari', 6, inside.brand, reason, containedMarks(host, inside.n));
@@ -173,7 +215,10 @@ export function detect(hostname, brands) {
   // 7. Alan adı ya da bir parçası, kurum adından bir harf farklı
   for (const piece of new Set([name, ...pieces])) {
     const near = all.find(
-      ({ n, s }) => n.length > SHORT_NAME && (isOneEditAway(fold(piece), fold(n)) || isOneEditAway(skeleton(piece), s)),
+      ({ brand, n, s }) =>
+        n.length > SHORT_NAME &&
+        !brand.notTypo?.includes(piece) &&
+        (isOneEditAway(fold(piece), fold(n)) || isOneEditAway(skeleton(piece), s)),
     );
     if (near) {
       const marks = piece === name ? shift(diffMarks(name, near.n)) : containedMarks(host, piece);

@@ -126,6 +126,7 @@ try {
     assert.equal(await t.js('document.body.className'), 'kirmizi');
     assert.equal(await t.js('document.querySelector("#ascii code").textContent'), 'xn--ornekbnk-66gc.com');
     assert.match(await t.js('document.querySelector("#reason").textContent'), /2 harf Kiril/);
+    await t.theme('light');
     await t.shot('kirmizi.png');
     await t.theme('dark');
     await t.shot('kirmizi-koyu.png');

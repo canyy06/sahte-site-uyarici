@@ -5,7 +5,11 @@
 //   RDAP       .com kaydındaki alan adı sahibi
 //   DNS        alan adının, kurumun kendi ad sunucularında barınması
 //   site       kurumun kendi sitesindeki şirket künyesi
-// names verilirse alan adlarından türetilen adların yerine geçer ("ziraat", "garanti" gibi genel kelimeler için).
+// Aranan adlar alan adlarından türetilir. İsteğe bağlı alanlar:
+//   names      türetilen adların yerine geçer
+//   generic    genel kelime: yalnızca harf hilesinde (kırmızı) veya tuzak kelimeyle birlikte (sarı) uyarır
+//   notInside  içinde ad geçse de sayılmayan sıradan kelimeler
+//   notTypo    adın yazım hatası sayılmayan sıradan kelimeler
 export const BRANDS = [
   // Bankalar
   {
@@ -16,6 +20,7 @@ export const BRANDS = [
       'ziraatbank.de', 'ziraatbank.az', 'ziraatbank.ba', 'ziraatbank.ge', 'ziraatbank.me', 'ziraatbank.uz', 'ziraatbank.ru',
     ],
     names: ['ziraatbank', 'ziraatbankasi'],
+    generic: ['ziraat'],
     source: 'BDDK (ziraat.com.tr), sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -37,6 +42,7 @@ export const BRANDS = [
       'garantibank.eu', 'garantibank.de', 'garantibank.nl',
     ],
     names: ['garantibbva', 'garantibank', 'garantibankasi'],
+    generic: ['garanti'],
     source: 'BDDK, sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -125,6 +131,7 @@ export const BRANDS = [
     name: 'Papara',
     url: 'https://www.papara.com',
     domains: ['papara.com'],
+    notInside: ['paparazzi', 'paparazi'],
     source: 'RDAP (Papara Elektronik Para A.S.)',
     verified: '2026-12-25',
   },
@@ -134,6 +141,7 @@ export const BRANDS = [
     url: 'https://www.turkiye.gov.tr',
     domains: ['turkiye.gov.tr', 'türkiye.gov.tr', 'edevlet.gov.tr'],
     names: ['edevlet', 'turkiye-gov'],
+    notTypo: ['devlet'],
     source: 'sertifika (Siber Güvenlik Başkanlığı), DNS',
     verified: '2026-12-25',
   },
