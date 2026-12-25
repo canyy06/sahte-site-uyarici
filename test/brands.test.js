@@ -44,7 +44,7 @@ test('gerçek listeyle örnek taklitler uyarı alır', () => {
     assert.notEqual(level(h), 'temiz', h);
 });
 
-// DUZELTME.md, düzeltme turu 1
+// Düzeltme turu 1
 const rows = {
   kirmizi: 'garantı.com garantı.com.tr zıraat.com zıraat.com.tr',
   sari: `garanti-giris.com garanti-sube.com garantı-sube.com garantisube.com garantiinternetsubesi.com
