@@ -4,7 +4,7 @@ import { parse } from './lib/tldts.js';
 import { CONFUSABLES } from './confusables.js';
 
 const SHORT_NAME = 5; // bu uzunluk ve altındaki adlar yalnızca tam parça olarak eşleşir
-const ASCII_LOOKALIKES = { 0: 'o', 1: 'l' };
+const ASCII_LOOKALIKES = { 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's' };
 
 /** Harfleri göze benzedikleri ASCII karşılığına indirir: "örnekbаnkа" → "ornekbanka" */
 export function fold(text) {
@@ -16,12 +16,21 @@ export function fold(text) {
 
 export const skeleton = (text) => fold(text).replaceAll('rn', 'm');
 
+/** "1" hem "l" hem "i" yerine kullanılır; iki okumayı da verir */
+const readings = (text) => (text.includes('1') ? [text, text.replaceAll('1', 'i')] : [text]);
+
+/** Parça parça çözer: bozuk bir parça diğerlerinin çözülmesini engellemesin */
 function decode(host) {
-  try {
-    return punycode.toUnicode(host);
-  } catch {
-    return host; // bozuk Punycode: olduğu gibi bırak
-  }
+  return host
+    .split('.')
+    .map((label) => {
+      try {
+        return punycode.toUnicode(label);
+      } catch {
+        return label;
+      }
+    })
+    .join('.');
 }
 
 const firstLabel = (host) => host.split('.')[0];
@@ -63,21 +72,18 @@ const range = (start, end) => Array.from({ length: end - start }, (_, i) => star
 const isForeign = (c) => /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(c);
 const mixesScripts = (label) => /\p{Script=Latin}/u.test(label) && [...label].some(isForeign);
 
-/** Yazımı birebir geçiyorsa o bölümü, geçmiyorsa sadeleşince değişen karakterleri işaretler */
+/** needle'ın host içinde göze göründüğü yeri işaretler; araya giren nokta ve tireler eşleşmeyi bozmaz */
 function containedMarks(host, needle) {
-  const at = host.indexOf(needle);
-  if (at >= 0) {
-    const start = [...host.slice(0, at)].length;
-    return range(start, start + [...needle].length);
-  }
-  return [...host].flatMap((c, i) => (fold(c) === c ? [] : [i]));
+  const letters = [...host].flatMap((c, i) => (/[.-]/.test(c) ? [] : [...fold(c)].map((f) => [f, i])));
+  const wanted = fold(needle).replace(/[.-]/g, '');
+  const at = letters.map(([f]) => f).join('').indexOf(wanted);
+  return at < 0 ? [] : range(letters[at][1], letters[at + wanted.length - 1][1] + 1);
 }
 
 /** Resmi adres, nokta veya tireyle sınırlanmış olarak host içinde geçiyor mu? */
-function embeds(hostSkeleton, domain) {
-  const parts = `.${hostSkeleton.replaceAll('-', '.')}.`;
-  const at = hostSkeleton.indexOf(domain);
-  return at >= 0 && parts.includes(`.${domain.replaceAll('-', '.')}.`);
+function embeds(body, domain) {
+  const parts = `.${body.replaceAll('-', '.')}.`;
+  return body.includes(domain) && parts.includes(`.${domain.replaceAll('-', '.')}.`);
 }
 
 function alphabetNote(text) {
@@ -108,19 +114,21 @@ export function detect(hostname, brands) {
   if (isIp || !domain) return clean();
 
   // 1. Resmi listede
-  const official = brands.find((b) => b.domains.includes(domain));
+  const official = brands.find((b) => b.domains.includes(decode(domain)));
   if (official) return clean(1, official);
 
   const name = decode(domain.slice(0, -publicSuffix.length - 1));
   const nameStart = [...decode(ascii.slice(0, ascii.length - domain.length))].length;
   const shift = (marks) => marks.map((i) => i + nameStart);
-  const nameSkeleton = skeleton(name);
-  const hostSkeleton = skeleton(host);
+  const nameSkeletons = readings(name).map(skeleton);
+  // Uzantı hariç bütün adres: ornekticaret.com.tr, ornekticaret.com'u içeriyor sayılmaz
+  const body = decode(ascii.slice(0, -publicSuffix.length - 1));
+  const bodySkeletons = readings(body).map(skeleton);
   const all = brands.flatMap((brand) => brandNames(brand).map((n) => ({ brand, n, s: skeleton(n) })));
 
   // 2. Göze aynı, yazımı farklı
   if (!all.some(({ n }) => n === name)) {
-    const hit = all.find(({ s }) => s === nameSkeleton);
+    const hit = all.find(({ s }) => nameSkeletons.includes(s));
     if (hit) {
       const note = alphabetNote(name) || 'Bu adresteki bazı harfler benzerleriyle değiştirilmiş';
       return result('kirmizi', 2, hit.brand, `${note}; ${notOfficial(hit.brand)}.`, shift(diffMarks(name, hit.n)));
@@ -129,7 +137,7 @@ export function detect(hostname, brands) {
 
   // 3. Resmi adresin tamamı içine gömülü
   for (const brand of brands) {
-    const embedded = brand.domains.find((d) => embeds(hostSkeleton, skeleton(decode(d))));
+    const embedded = brand.domains.find((d) => bodySkeletons.some((b) => embeds(b, skeleton(decode(d)))));
     if (embedded) {
       const reason = `Adresin içinde “${brand.name}” kurumunun resmi adresi geçiyor ama asıl site “${decode(domain)}”, yani listemizdeki resmi adres değil.`;
       return result('kirmizi', 3, brand, reason, containedMarks(host, decode(embedded)));
@@ -150,21 +158,27 @@ export function detect(hostname, brands) {
     return result('sari', 5, sameName.brand, reason, range(nameStart + [...name].length, [...host].length));
   }
 
-  // 6. Ad, alan adının içinde geçiyor (uzantı hariç)
-  const body = skeleton(decode(ascii.slice(0, -publicSuffix.length - 1)));
+  // 6. Ad, alan adının içinde geçiyor; uzun adlarda tire ve noktayla bölünmüş olsa da
   const pieces = body.split(/[.-]/);
-  const inside = all.find(({ n, s }) => (n.length > SHORT_NAME ? body.includes(s) : pieces.includes(s)));
+  const whole = pieces.flatMap(readings).map(skeleton);
+  const joined = readings(pieces.join('')).map(skeleton);
+  const inside = all.find(({ n, s }) =>
+    n.length > SHORT_NAME ? joined.some((j) => j.includes(s.replaceAll('-', ''))) : whole.includes(s),
+  );
   if (inside) {
     const reason = `Adresin içinde “${inside.brand.name}” adı geçiyor ama bu, listemizdeki resmi adresi değil.`;
     return result('sari', 6, inside.brand, reason, containedMarks(host, inside.n));
   }
 
-  // 7. Bir harf farklı
-  const near = all.find(
-    ({ n, s }) => n.length > SHORT_NAME && (isOneEditAway(fold(name), fold(n)) || isOneEditAway(nameSkeleton, s)),
-  );
-  if (near) {
-    return result('sari', 7, near.brand, `Bu adres bir harf farkıyla ${notOfficial(near.brand)}.`, shift(diffMarks(name, near.n)));
+  // 7. Alan adı ya da bir parçası, kurum adından bir harf farklı
+  for (const piece of new Set([name, ...pieces])) {
+    const near = all.find(
+      ({ n, s }) => n.length > SHORT_NAME && (isOneEditAway(fold(piece), fold(n)) || isOneEditAway(skeleton(piece), s)),
+    );
+    if (near) {
+      const marks = piece === name ? shift(diffMarks(name, near.n)) : containedMarks(host, piece);
+      return result('sari', 7, near.brand, `Bu adres bir harf farkıyla ${notOfficial(near.brand)}.`, marks);
+    }
   }
 
   return clean();

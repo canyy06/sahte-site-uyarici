@@ -31,6 +31,23 @@ const table = [
   ['ornekbanka.github.io', 'sari', 6],
   ['abd.com', 'temiz'], // kısa ada 7. kural uygulanmaz
   ['', 'temiz'],
+  // Gemini 1. turda bulunan açıklar
+  ['ornekticaret.com.tr', 'sari', 5], // resmi ornekticaret.com "gömülü" sayılmamalı
+  ['ornek-banka-sube.com', 'sari', 6], // ad tireyle bölünmüş
+  ['cepo-pay-odeme.com', 'sari', 6],
+  ['ornek.banka-giris.com', 'sari', 6], // ad noktayla bölünmüş
+  ['xn--e1asfc.pay.com', 'sari', 6], // серо.pay.com
+  ['ornekbnaka.giris.xyz', 'sari', 7], // harf hatası alt alan adında
+  ['cepoapy-giris.com', 'sari', 7], // harf hatası ve ek kelime
+  ['ornekbank-sube.com', 'sari', 7],
+  ['ornekb4nk4.com', 'kirmizi', 2], // harf yerine rakam
+  ['c3p0p4y.com', 'kirmizi', 2],
+  ['ornekt1caret-sube.com', 'sari', 6], // 1 hem l hem i yerine geçer
+  ['xn--9999999999.xn--80aj1ahbct.giris.xyz', 'sari', 6], // bozuk parça diğerlerini gizlememeli
+  // Gemini'nin önerdiği, bilerek temiz bırakılanlar (kısa ad ya da iki harf fark)
+  ['abcgiris.com', 'temiz'],
+  ['acb.com.tr', 'temiz'],
+  ['ornekbnk.com', 'temiz'],
 ];
 
 for (const [host, level, rule] of table) {
@@ -52,6 +69,9 @@ test('şüpheli harfler işaretlenir', () => {
   assert.equal(marked('xn--ornektcaret-4zb.com'), 'ı');
   assert.equal(marked('ornekbnaka.com'), 'na');
   assert.equal(marked('ornekbanka-sube.com'), 'ornekbanka');
+  assert.equal(marked('ornek-banka-sube.com'), 'ornek-banka');
+  assert.equal(marked('0rnekbanka-sube.com'), '0rnekbanka');
+  assert.equal(marked('ornekbnaka-sube.com'), 'ornekbnaka');
   assert.equal(marked('ornekbanka.com.tr.giris-dogrula.xyz'), 'ornekbanka.com.tr');
 });
 
