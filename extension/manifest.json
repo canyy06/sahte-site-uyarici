@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Sahte Site Uyarıcı",
+  "version": "0.1.0",
+  "description": "Bilinen bir kurumun adresini taklit eden sitelere girerken sizi Türkçe uyarır. Hiçbir veriyi dışarı göndermez.",
+  "minimum_chrome_version": "116",
+  "permissions": ["webNavigation", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "incognito": "split"
+}
