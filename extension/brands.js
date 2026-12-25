@@ -11,7 +11,10 @@ export const BRANDS = [
   {
     name: 'Ziraat Bankası',
     url: 'https://www.ziraatbank.com.tr',
-    domains: ['ziraatbank.com.tr', 'ziraat.com.tr', 'ziraatbank.com', 'ziraatbankasi.com', 'ziraatbankasi.com.tr', 'ziraatbankası.com.tr', 'ziraatbank.de'],
+    domains: [
+      'ziraatbank.com.tr', 'ziraat.com.tr', 'ziraatbank.com', 'ziraatbankasi.com', 'ziraatbankasi.com.tr', 'ziraatbankası.com.tr',
+      'ziraatbank.de', 'ziraatbank.az', 'ziraatbank.ba', 'ziraatbank.ge', 'ziraatbank.me', 'ziraatbank.uz', 'ziraatbank.ru',
+    ],
     names: ['ziraatbank', 'ziraatbankasi'],
     source: 'BDDK (ziraat.com.tr), sertifika, TRABİS',
     verified: '2026-12-25',
@@ -19,8 +22,8 @@ export const BRANDS = [
   {
     name: 'Türkiye İş Bankası',
     url: 'https://www.isbank.com.tr',
-    domains: ['isbank.com.tr', 'isbank.com', 'isbankasi.com.tr', 'işbank.com.tr', 'işbankası.com.tr', 'isbank.de'],
-    source: 'BDDK, TRABİS, DNS (isbank.com), sertifika (isbank.de)',
+    domains: ['isbank.com.tr', 'isbank.com', 'isbankasi.com.tr', 'işbank.com.tr', 'işbankası.com.tr', 'isbank.de', 'isbank.co.uk', 'isbank.iq', 'isbank.com.ru'],
+    source: 'BDDK, TRABİS, DNS (isbank.com, .co.uk, .iq), sertifika (isbank.de, isbank.com.ru)',
     verified: '2026-12-25',
   },
   {
@@ -30,6 +33,8 @@ export const BRANDS = [
       'garantibbva.com.tr', 'garantibbva.com', 'garanti.com.tr', 'garanti.com', 'garantibbva.ro',
       'garantibbvayatirim.com.tr', 'garantibbvaemeklilik.com.tr', 'garantibbvaleasing.com.tr', 'garantibbvafactoring.com',
       'garantibbvafactoring.com.tr', 'garantibbvafilo.com.tr', 'garantibbvamortgage.com.tr', 'garantibbvaportfoy.com.tr',
+      'garantibbvakripto.com.tr', 'garantibbvateknoloji.com.tr', 'garantibbvaodemesistemleri.com', 'garantibbvainvestorrelations.com',
+      'garantibank.eu', 'garantibank.de', 'garantibank.nl',
     ],
     names: ['garantibbva', 'garantibank', 'garantibankasi'],
     source: 'BDDK, sertifika, TRABİS',
@@ -38,15 +43,15 @@ export const BRANDS = [
   {
     name: 'Akbank',
     url: 'https://www.akbank.com',
-    domains: ['akbank.com', 'akbank.com.tr', 'akbank.de', 'akbanklab.com.tr'],
-    source: 'BDDK, sertifika, TRABİS',
+    domains: ['akbank.com', 'akbank.com.tr', 'akbank.de', 'akbanklab.com', 'akbanklab.com.tr', 'akbanksanat.com'],
+    source: 'BDDK, sertifika, TRABİS, DNS (akbanksanat.com)',
     verified: '2026-12-25',
   },
   {
     name: 'Yapı Kredi',
     url: 'https://www.yapikredi.com.tr',
     domains: [
-      'yapikredi.com.tr', 'yapikredi.com', 'yapikredibankasi.com.tr', 'yapıkredi.com.tr', 'yapıkredibankası.com.tr', 'yapikredi.nl',
+      'yapikredi.com.tr', 'yapikredi.com', 'yapikredibankasi.com.tr', 'yapıkredi.com.tr', 'yapıkredibankası.com.tr', 'yapikredi.nl', 'yapikredi.com.az',
       'yapikrediyatirim.com.tr', 'yapikrediportfoy.com.tr', 'yapikredileasing.com.tr', 'yapikredifaktoring.com.tr', 'yapikrediyayinlari.com.tr',
     ],
     source: 'BDDK, sertifika, TRABİS, DNS (yapikredi.com)',
@@ -55,7 +60,7 @@ export const BRANDS = [
   {
     name: 'Halkbank',
     url: 'https://www.halkbank.com.tr',
-    domains: ['halkbank.com.tr', 'halkbank.com', 'halkbankasi.com.tr', 'halkbankası.com.tr', 'halkbank.mk', 'halkbank.rs'],
+    domains: ['halkbank.com.tr', 'halkbank.com', 'halkbankasi.com.tr', 'halkbankası.com.tr', 'halkbank.mk', 'halkbank.rs', 'halkbankkobi.com.tr', 'halkbankspor.org.tr'],
     source: 'BDDK, sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -76,7 +81,7 @@ export const BRANDS = [
   {
     name: 'DenizBank',
     url: 'https://www.denizbank.com',
-    domains: ['denizbank.com', 'denizbank.com.tr', 'denizbank.at'],
+    domains: ['denizbank.com', 'denizbank.com.tr', 'denizbank.at', 'denizbank.de', 'denizbank.ru'],
     source: 'BDDK, sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -90,12 +95,12 @@ export const BRANDS = [
   {
     name: 'ING',
     url: 'https://www.ing.com.tr',
-    domains: ['ing.com.tr', 'ingbank.com.tr', 'ing.com'],
+    domains: ['ing.com.tr', 'ingbank.com.tr', 'ing.com', 'ing.de', 'ing.nl', 'ing.pl'],
     source: 'BDDK (ingbank.com.tr), sertifika, TRABİS',
     verified: '2026-12-25',
   },
   {
-    name: 'Enpara',
+    name: 'Enpara Bank',
     url: 'https://www.enpara.com',
     domains: ['enpara.com', 'enpara.com.tr', 'enparabank.com', 'enparabank.com.tr'],
     source: 'BDDK, sertifika, TRABİS',
@@ -104,14 +109,14 @@ export const BRANDS = [
   {
     name: 'Kuveyt Türk',
     url: 'https://www.kuveytturk.com.tr',
-    domains: ['kuveytturk.com.tr', 'kuveytturk.com', 'kuveyttürk.com.tr'],
+    domains: ['kuveytturk.com.tr', 'kuveytturk.com', 'kuveyttürk.com.tr', 'kuveytturkportfoy.com.tr', 'kuveytturkyatirim.com.tr'],
     source: 'BDDK, sertifika, TRABİS',
     verified: '2026-12-25',
   },
   {
     name: 'Şekerbank',
     url: 'https://www.sekerbank.com.tr',
-    domains: ['sekerbank.com.tr', 'şekerbank.com.tr'],
+    domains: ['sekerbank.com.tr', 'şekerbank.com.tr', 'sekerbankkibris.com'],
     source: 'BDDK, sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -142,7 +147,7 @@ export const BRANDS = [
   {
     name: 'PTT',
     url: 'https://www.ptt.gov.tr',
-    domains: ['ptt.gov.tr', 'ptt.com.tr', 'pttkargo.com.tr', 'pttbank.com.tr', 'pttavm.com', 'pttem.com.tr'],
+    domains: ['ptt.gov.tr', 'ptt.com.tr', 'pttkargo.com.tr', 'pttbank.com.tr', 'pttavm.com', 'pttavm.com.tr', 'pttem.com.tr'],
     source: 'TRABİS, sertifika (pttavm.com)',
     verified: '2026-12-25',
   },
@@ -164,8 +169,7 @@ export const BRANDS = [
   {
     name: 'DHL eCommerce (eski MNG Kargo)',
     url: 'https://www.dhlecommerce.com.tr',
-    domains: ['dhlecommerce.com.tr', 'mngkargo.com.tr', 'mngkargo.com'],
-    names: ['mngkargo'],
+    domains: ['dhlecommerce.com.tr', 'mngkargo.com.tr', 'mngkargo.com', 'dhlecommerce.co.uk', 'dhlecommerce.pl'],
     source: 'sertifika (Deutsche Post AG), TRABİS, RDAP',
     verified: '2026-12-25',
   },
@@ -180,14 +184,14 @@ export const BRANDS = [
   {
     name: 'Trendyol',
     url: 'https://www.trendyol.com',
-    domains: ['trendyol.com', 'trendyol.com.tr', 'trendyolgo.com', 'trendyolexpress.com', 'trendyolexpress.com.tr'],
+    domains: ['trendyol.com', 'trendyol.com.tr', 'trendyolgo.com', 'trendyol-milla.com', 'trendyolexpress.com', 'trendyolexpress.com.tr'],
     source: 'sertifika, TRABİS',
     verified: '2026-12-25',
   },
   {
     name: 'Hepsiburada',
     url: 'https://www.hepsiburada.com',
-    domains: ['hepsiburada.com', 'hepsiburada.com.tr', 'hepsijet.com', 'hepsijet.com.tr', 'hepsipay.com', 'hepsiburadaseyahat.com'],
+    domains: ['hepsiburada.com', 'hepsiburada.com.tr', 'hepsijet.com', 'hepsijet.com.tr', 'hepsipay.com', 'hepsipay.com.tr'],
     source: 'sertifika, TRABİS',
     verified: '2026-12-25',
   },
@@ -230,7 +234,7 @@ export const BRANDS = [
   {
     name: 'Türk Telekom',
     url: 'https://www.turktelekom.com.tr',
-    domains: ['turktelekom.com.tr', 'türktelekom.com.tr', 'turktelekomakademi.com.tr'],
+    domains: ['turktelekom.com.tr', 'türktelekom.com.tr', 'turktelekomakademi.com.tr', 'turktelekomkariyer.com.tr', 'turktelekomspor.com.tr'],
     source: 'sertifika, TRABİS',
     verified: '2026-12-25',
   },

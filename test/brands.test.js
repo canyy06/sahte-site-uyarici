@@ -20,7 +20,7 @@ test('her adres kayıtlı alan adıdır, tekrarsızdır ve temiz çıkar', () =>
   assert.equal(new Set(all).size, all.length);
   for (const d of all) {
     const ascii = new URL(`https://${d}`).hostname;
-    assert.equal(parse(ascii).domain, ascii, d);
+    assert.equal(parse(ascii, { allowPrivateDomains: true }).domain, ascii, d);
     assert.equal(detect(ascii, BRANDS).rule, 1, d);
   }
 });

@@ -1,0 +1,22 @@
+# Türkiye'de yaygın kullanılan siteler: yanlış alarm denemesi (scripts/yanlis-alarm.mjs)
+# haber
+hurriyet.com.tr milliyet.com.tr sabah.com.tr sozcu.com.tr haberturk.com ntv.com.tr cnnturk.com trthaber.com aa.com.tr cumhuriyet.com.tr haberler.com ensonhaber.com mynet.com posta.com.tr takvim.com.tr yenisafak.com star.com.tr turkiyegazetesi.com.tr aksam.com.tr t24.com.tr gazeteduvar.com.tr diken.com.tr bianet.org birgun.net evrensel.net odatv.com internethaber.com haber7.com ahaber.com.tr dha.com.tr iha.com.tr dunya.com ekonomim.com bloomberght.com medyascope.tv gzt.com
+# spor
+fanatik.com.tr fotomac.com.tr sporx.com ntvspor.net mackolik.com tff.org galatasaray.org fenerbahce.org bjk.com.tr trabzonspor.org.tr
+# alışveriş
+amazon.com.tr gittigidiyor.com pazarama.com akakce.com cimri.com epey.com mediamarkt.com.tr teknosa.com vatanbilgisayar.com itopya.com incehesap.com lcwaikiki.com defacto.com.tr koton.com mavi.com boyner.com.tr morhipo.com flo.com.tr deichmann.com gratis.com watsons.com.tr rossmann.com.tr sephora.com.tr evidea.com ikea.com.tr koctas.com.tr bauhaus.com.tr karaca.com englishhome.com madamecoco.com vivense.com istikbal.com.tr bellona.com.tr kitapyurdu.com dr.com.tr idefix.com bkmkitap.com nadirkitap.com arcelik.com.tr beko.com.tr vestel.com.tr dolap.com gardrops.com modanisa.com decathlon.com.tr zara.com
+# market, yemek
+migros.com.tr a101.com.tr bim.com.tr sokmarket.com.tr carrefoursa.com getir.com yemeksepeti.com nefisyemektarifleri.com yemek.com dominos.com.tr tgoyemek.com
+# ilan, araç, emlak, iş
+arabam.com hepsiemlak.com emlakjet.com zingat.com kariyer.net yenibiris.com eleman.net secretcv.com otokoc.com.tr borusanoto.com togg.com.tr
+# banka ve finans (listemizde olmayanlar dahil)
+bddk.org.tr tcmb.gov.tr spk.gov.tr borsaistanbul.com kap.org.tr odeabank.com.tr fibabanka.com.tr hsbc.com.tr albaraka.com.tr albarakaturk.com.tr turkiyefinans.com.tr vakifkatilim.com.tr ziraatkatilim.com.tr emlakkatilim.com.tr ziraatdinamik.com.tr burgan.com.tr anadolubank.com.tr alternatifbank.com.tr icbc.com.tr aktifbank.com.tr hepsibank.com.tr tombank.com.tr takasbank.com.tr tskb.com.tr iyzico.com paytr.com param.com.tr ininal.com paycell.com.tr bkm.com.tr troyodeme.com btcturk.com paribu.com doviz.com hangikredi.com enuygun.com isyatirim.com.tr akyatirim.com.tr akbanksanat.com maximum.com.tr bonus.com.tr worldcard.com.tr anadolusigorta.com.tr axasigorta.com.tr allianz.com.tr
+# kamu, eğitim, sağlık
+tccb.gov.tr meb.gov.tr eba.gov.tr osym.gov.tr yok.gov.tr saglik.gov.tr enabiz.gov.tr mhrs.gov.tr sgk.gov.tr iskur.gov.tr icisleri.gov.tr nvi.gov.tr egm.gov.tr mgm.gov.tr afad.gov.tr tuik.gov.tr ticaret.gov.tr btk.gov.tr usom.gov.tr diyanet.gov.tr ibb.istanbul ankara.bel.tr izmir.bel.tr iett.istanbul kizilay.org.tr tubitak.gov.tr odtu.edu.tr metu.edu.tr itu.edu.tr boun.edu.tr hacettepe.edu.tr istanbul.edu.tr anadolu.edu.tr bilkent.edu.tr ku.edu.tr teb.org.tr acibadem.com.tr memorial.com.tr
+# ulaşım, kargo, enerji
+turkishairlines.com flypgs.com sunexpress.com obilet.com tcddtasimacilik.gov.tr metroturizm.com.tr pamukkale.com.tr kamilkoc.com.tr kolaygelsin.com ups.com.tr dhl.com fedex.com horoz.com.tr enerjisa.com.tr igdas.istanbul iski.istanbul bedas.com.tr ck.com.tr petrolofisi.com.tr opet.com.tr shell.com.tr tupras.com.tr
+# telefon ve internet
+vodafone.com.tr superonline.net turk.net kablonet.com.tr turksat.com.tr natro.com turhost.com isimtescil.net ttnet.com.tr
+# eğlence, topluluk, genel
+eksisozluk.com donanimhaber.com technopat.net webtekno.com shiftdelete.net chip.com.tr sikayetvar.com onedio.com listelist.com uludagsozluk.com kizlarsoruyor.com biletix.com passo.com.tr biletinial.com beyazperde.com sinemalar.com puhutv.com blutv.com exxen.com gain.tv tabii.com trtizle.com digiturk.com.tr dsmart.com.tr beinconnect.com.tr kanald.com.tr atv.com.tr showtv.com.tr startv.com.tr fox.com.tr tv8.com.tr sozluk.gov.tr islamansiklopedisi.org.tr
+google.com google.com.tr youtube.com facebook.com instagram.com x.com twitter.com whatsapp.com linkedin.com tiktok.com wikipedia.org netflix.com spotify.com apple.com microsoft.com live.com yandex.com.tr reddit.com pinterest.com github.com booking.com aliexpress.com temu.com shein.com steampowered.com openai.com telegram.org discord.com twitch.tv canva.com

@@ -114,7 +114,7 @@ export function detect(hostname, brands) {
   if (isIp || !domain) return clean();
 
   // 1. Resmi listede
-  const official = brands.find((b) => b.domains.includes(decode(domain)));
+  const official = brands.find((b) => b.domains.some((d) => host === d || host.endsWith(`.${d}`)));
   if (official) return clean(1, official);
 
   const name = decode(domain.slice(0, -publicSuffix.length - 1));
